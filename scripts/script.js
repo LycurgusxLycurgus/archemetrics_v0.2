@@ -29,7 +29,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.currentStep = 0;
                 this.sections = Object.keys(jsonData);
                 this.questions = [];
-                this.responses = {};
+                this.questionLookup = new Map();
+                this.state = {
+                    responses: new Map(),
+                    errors: new Map()
+                };
+                this.sectionMetadata = this.buildSectionMetadata(jsonData);
                 this.pdfTextData = pdfTextData;
                 this.archetypeTextData = archetypeTextData;
                 this.dominantRecessiveTextData = dominantRecessiveTextData;
@@ -39,18 +44,43 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.renderApp();
             }
 
+            buildSectionMetadata(data) {
+                const metadata = {};
+                Object.entries(data).forEach(([sectionName, sectionData]) => {
+                    const info = sectionData["Discomfort and Archetypical Roles"] || sectionData["Comfort and Archetypical Roles"] || {};
+                    metadata[sectionName] = info;
+                });
+                return metadata;
+            }
+
             generateQuestions(jsonData) {
                 Object.entries(jsonData).forEach(([sectionName, sectionData]) => {
                     sectionData.Questions.forEach((question, index) => {
+                        const questionKey = this.getQuestionKey(sectionName, index);
                         this.questions.push({ sectionName, question, index });
+                        this.questionLookup.set(questionKey, question);
+                        const responseEntry = {
+                            sectionName,
+                            questionIndex: index,
+                            values: new Map()
+                        };
+                        question.options.forEach((_, optionIndex) => {
+                            responseEntry.values.set(optionIndex, "");
+                        });
+                        this.state.responses.set(questionKey, responseEntry);
                     });
                 });
+            }
+
+            getQuestionKey(sectionName, questionIndex) {
+                return `${sectionName}::${questionIndex}`;
             }
 
             renderApp() {
                 this.shadowRoot.innerHTML = this.getAppTemplate();
                 this.bindElements();
                 this.addEventListeners();
+                this.totalSteps = this.questions.length;
                 this.renderCurrentStep();
                 this.updateProgressBar();
             }
@@ -58,23 +88,40 @@ document.addEventListener('DOMContentLoaded', () => {
             getAppTemplate() {
                 return `
                     <link rel="stylesheet" href="../styles/styles.css">
-                    <div class="container">                    
-                        <div id="form-container"></div>
-                        <div class="progress-bar">
-                            <div class="progress" id="progress"></div>
-                        </div>
+                    <div class="app-surface surface-container">
+                        <header class="app-header">
+                            <div class="app-title-group">
+                                <h1 class="headline-large">Arquemétricas</h1>
+                                <p class="body-medium">Responde cada sección seleccionando valores únicos para cada esfera.</p>
+                            </div>
+                            <div class="md3-linear-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${this.questions.length}" aria-valuenow="1">
+                                <div class="md3-linear-progress__track">
+                                    <div class="md3-linear-progress__indicator" id="progress"></div>
+                                </div>
+                                <span class="md3-linear-progress__label" id="progress-label"></span>
+                            </div>
+                        </header>
+                        <div id="form-container" class="form-region" aria-live="polite"></div>
+                        <div id="form-errors" class="form-errors body-small" role="alert" aria-live="polite"></div>
                         <div class="button-container">
-                            <button id="prev-button" class="hidden">Previous</button>
-                            <button id="next-button">Next</button>
-                            <button id="submit-button" class="hidden">Submit</button>
+                            <button id="prev-button" class="md3-button md3-button--text hidden">Anterior</button>
+                            <div class="button-container__primary">
+                                <button id="next-button" class="md3-button md3-button--filled">Siguiente</button>
+                                <button id="submit-button" class="md3-button md3-button--filled hidden">Finalizar</button>
+                            </div>
                         </div>
                         <div id="results" class="hidden"></div>
                     </div>
-                    <dialog id="instructions-dialog">
-                        <div id="instructions-content"></div>
-                        <button id="close-instructions">Close</button>
+                    <dialog id="instructions-dialog" class="md3-dialog" aria-modal="true">
+                        <div id="instructions-content" class="md3-dialog__content"></div>
+                        <div class="md3-dialog__actions">
+                            <button id="close-instructions" class="md3-button md3-button--text">Cerrar</button>
+                        </div>
                     </dialog>
-                    <button id="show-instructions">Show Instructions</button>
+                    <button id="show-instructions" class="md3-fab" aria-label="Mostrar instrucciones">
+                        <span class="md3-fab__icon">?</span>
+                        <span class="md3-fab__label">Instrucciones</span>
+                    </button>
                 `;
             }
 
@@ -84,9 +131,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.nextButton = this.shadowRoot.getElementById('next-button');
                 this.submitButton = this.shadowRoot.getElementById('submit-button');
                 this.resultsContainer = this.shadowRoot.getElementById('results');
+                this.formErrors = this.shadowRoot.getElementById('form-errors');
                 this.instructionsDialog = this.shadowRoot.getElementById('instructions-dialog');
                 this.instructionsContent = this.shadowRoot.getElementById('instructions-content');
                 this.showInstructionsButton = this.shadowRoot.getElementById('show-instructions');
+                this.progressIndicator = this.shadowRoot.getElementById('progress');
+                this.progressLabel = this.shadowRoot.getElementById('progress-label');
+                this.progressContainer = this.shadowRoot.querySelector('.md3-linear-progress');
             }
 
             addEventListeners() {
@@ -99,14 +150,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             renderCurrentStep() {
                 const { sectionName, question, index } = this.questions[this.currentStep];
-                const sectionInfo = this.getSectionInfo(sectionName, jsonData);
+                const sectionInfo = this.sectionMetadata[sectionName] || {};
 
                 this.formContainer.innerHTML = this.getQuestionTemplate(sectionName, question, index, sectionInfo);
                 this.updateButtons();
                 this.restoreResponses(sectionName, index);
                 this.addSelectListeners(sectionName, index);
                 this.validateCurrentStep();
-                
+
                 this.formContainer.classList.remove('fade-in');
                 void this.formContainer.offsetWidth; // Trigger reflow
                 this.formContainer.classList.add('fade-in');
@@ -114,146 +165,253 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.updateProgressBar();
             }
 
-            getSectionInfo(sectionName, jsonData) {
-                return jsonData[sectionName]["Discomfort and Archetypical Roles"] || jsonData[sectionName]["Comfort and Archetypical Roles"];
+            getSectionInfo(sectionName) {
+                return this.sectionMetadata[sectionName] || {};
             }
 
             getQuestionTemplate(sectionName, question, index, sectionInfo) {
+                const helperText = sectionInfo.Instructions || 'Selecciona un valor diferente para cada esfera listada.';
                 return `
-                    <div class="question">
-                        <h2>${sectionName}</h2>
-                        <h3>${question.question}</h3>
-                        ${question.options.map((option, optionIndex) => `
-                            <div>
-                                <label for="${sectionName}-q${index}-o${optionIndex}">${option.text}:</label>
-                                <select id="${sectionName}-q${index}-o${optionIndex}" aria-label="${option.text}">
-                                    <option value="">Select an option</option>
-                                    ${Object.entries(sectionInfo.Values).map(([value, text]) => `
-                                        <option value="${value}">${text}</option>
-                                    `).join('')}
-                                </select>
-                            </div>
-                        `).join('')}
-                    </div>
+                    <article class="question-card surface-container-high" data-section="${sectionName}" data-question="${index}">
+                        <header class="question-card__header">
+                            <span class="question-chip label-large">${sectionName}</span>
+                            <h2 class="headline-small">${question.question}</h2>
+                        </header>
+                        <div class="question-card__body">
+                            ${question.options.map((option, optionIndex) => `
+                                <div class="md3-field">
+                                    <label class="md3-field__label body-medium" for="${sectionName}-q${index}-o${optionIndex}">${option.text}</label>
+                                    <div class="md3-select">
+                                        <select id="${sectionName}-q${index}-o${optionIndex}" data-option-index="${optionIndex}" aria-label="${option.text}" aria-describedby="${sectionName}-q${index}-support ${sectionName}-q${index}-error">
+                                            <option value="">Selecciona una opción</option>
+                                            ${(sectionInfo.Values ? Object.entries(sectionInfo.Values) : []).map(([value, text]) => `
+                                                <option value="${value}">${text}</option>
+                                            `).join('')}
+                                        </select>
+                                        <span class="md3-field__indicator"></span>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <p id="${sectionName}-q${index}-support" class="md3-supporting-text body-small">${helperText}</p>
+                        <p id="${sectionName}-q${index}-error" class="md3-error-text body-small" role="alert"></p>
+                    </article>
                 `;
             }
 
             updateProgressBar() {
-                const progress = ((this.currentStep + 1) / this.questions.length) * 100;
-                this.shadowRoot.getElementById('progress').style.width = `${progress}%`;
+                if (!this.totalSteps) return;
+                const stepNumber = this.currentStep + 1;
+                const progress = (stepNumber / this.totalSteps) * 100;
+                this.progressIndicator.style.width = `${progress}%`;
+                if (this.progressContainer) {
+                    this.progressContainer.setAttribute('aria-valuenow', `${stepNumber}`);
+                }
+                if (this.progressLabel) {
+                    this.progressLabel.textContent = `Paso ${stepNumber} de ${this.totalSteps}`;
+                }
             }
 
             addSelectListeners(sectionName, questionIndex) {
                 const selects = Array.from(this.shadowRoot.querySelectorAll(`select[id^="${sectionName}-q${questionIndex}"]`));
                 selects.forEach(select => {
+                    const optionIndex = Number(select.dataset.optionIndex);
                     select.addEventListener('change', () => {
-                        this.updateDropdowns(sectionName, questionIndex);
-                        this.validateCurrentStep(); 
+                        this.handleSelectionChange(sectionName, questionIndex, optionIndex, select);
                     });
                 });
-            }
-
-            provideFeedback(select) {
-                const sphere = select.dataset.sphere;
-                const value = select.value;
-                const feedbackElement = document.createElement('div');
-                feedbackElement.textContent = `You selected ${value} for ${sphere}`;
-                feedbackElement.style.marginTop = '0.5rem';
-                feedbackElement.style.fontStyle = 'italic';
-                
-                const existingFeedback = select.parentNode.querySelector('.feedback');
-                if (existingFeedback) {
-                    existingFeedback.remove();
-                }
-                
-                feedbackElement.classList.add('feedback', 'fade-in');
-                select.parentNode.appendChild(feedbackElement);
             }
 
             updateDropdowns(sectionName, questionIndex) {
+                const questionKey = this.getQuestionKey(sectionName, questionIndex);
+                const entry = this.state.responses.get(questionKey);
                 const selects = Array.from(this.shadowRoot.querySelectorAll(`select[id^="${sectionName}-q${questionIndex}"]`));
-                const selectedValues = selects.map(select => select.value).filter(value => value !== "");
+                const valueCounts = this.getValueCounts(entry);
 
                 selects.forEach(select => {
-                    this.updateSelectOptions(select, selectedValues);
-                    this.checkForDuplicateValues(select, selectedValues);
+                    this.updateSelectOptions(select, valueCounts);
                 });
-
-                this.saveResponses(sectionName, questionIndex);
             }
 
-            updateSelectOptions(select, selectedValues) {
+            handleSelectionChange(sectionName, questionIndex, optionIndex, select) {
+                const value = select.value;
+                const questionKey = this.getQuestionKey(sectionName, questionIndex);
+                const entry = this.state.responses.get(questionKey);
+
+                const selectContainer = select.closest('.md3-select');
+
+                if (value && this.isValueUsed(entry, value, optionIndex)) {
+                    select.value = '';
+                    this.updateResponse(sectionName, questionIndex, optionIndex, '');
+                    this.setQuestionError(sectionName, questionIndex, 'Ese valor ya se ha utilizado en esta pregunta. Elige un valor diferente.');
+                    if (selectContainer) {
+                        selectContainer.classList.add('md3-select--error');
+                    }
+                    select.setAttribute('aria-invalid', 'true');
+                } else {
+                    this.updateResponse(sectionName, questionIndex, optionIndex, value);
+                    this.setQuestionError(sectionName, questionIndex, '');
+                    if (selectContainer) {
+                        selectContainer.classList.remove('md3-select--error');
+                    }
+                    select.removeAttribute('aria-invalid');
+                }
+
+                this.updateDropdowns(sectionName, questionIndex);
+                this.validateCurrentStep();
+            }
+
+            updateSelectOptions(select, valueCounts) {
                 const options = Array.from(select.options);
                 options.forEach(option => {
-                    if (option.value === "") return;
-                    const isSelected = selectedValues.includes(option.value);
+                    if (option.value === '') {
+                        option.disabled = false;
+                        return;
+                    }
+                    const count = valueCounts[option.value] || 0;
                     const isCurrentSelection = select.value === option.value;
-                    option.disabled = isSelected && !isCurrentSelection;
+                    const countExcludingCurrent = count - (isCurrentSelection ? 1 : 0);
+                    option.disabled = countExcludingCurrent > 0;
                 });
-                select.style.backgroundColor = '';
             }
 
-            checkForDuplicateValues(select, selectedValues) {
-                if (selectedValues.filter(value => value === select.value).length > 1) {
-                    select.style.backgroundColor = 'yellow';
-                    alert('Has seleccionado un valor duplicado. Por favor, elige un valor diferente.');
-                    select.value = '';
+            updateResponse(sectionName, questionIndex, optionIndex, value) {
+                const questionKey = this.getQuestionKey(sectionName, questionIndex);
+                const entry = this.state.responses.get(questionKey);
+                if (!entry) return;
+                entry.values.set(optionIndex, value);
+            }
+
+            isValueUsed(entry, value, currentIndex) {
+                let isUsed = false;
+                entry.values.forEach((storedValue, storedIndex) => {
+                    if (storedIndex !== currentIndex && storedValue === value && value !== '') {
+                        isUsed = true;
+                    }
+                });
+                return isUsed;
+            }
+
+            getValueCounts(entry) {
+                const counts = {};
+                if (!entry) return counts;
+                entry.values.forEach(value => {
+                    if (!value) return;
+                    counts[value] = (counts[value] || 0) + 1;
+                });
+                return counts;
+            }
+
+            getDuplicateValues(entry) {
+                const counts = this.getValueCounts(entry);
+                return Object.entries(counts)
+                    .filter(([, count]) => count > 1)
+                    .map(([value]) => value);
+            }
+
+            setQuestionError(sectionName, questionIndex, message) {
+                const questionKey = this.getQuestionKey(sectionName, questionIndex);
+                if (message) {
+                    this.state.errors.set(questionKey, message);
+                } else {
+                    this.state.errors.delete(questionKey);
+                }
+                const errorElement = this.shadowRoot.getElementById(`${sectionName}-q${questionIndex}-error`);
+                if (errorElement) {
+                    errorElement.textContent = message;
+                    errorElement.classList.toggle('is-visible', Boolean(message));
                 }
             }
 
-            saveResponses(sectionName, questionIndex) {
-                if (!this.responses[sectionName]) {
-                    this.responses[sectionName] = {};
+            getStoredError(sectionName, questionIndex) {
+                const questionKey = this.getQuestionKey(sectionName, questionIndex);
+                return this.state.errors.get(questionKey) || '';
+            }
+
+            displayFormErrors(messages) {
+                if (!this.formErrors) return;
+                this.formErrors.replaceChildren();
+                if (!messages.length) {
+                    this.formErrors.classList.remove('is-visible');
+                    return;
                 }
-                if (!this.responses[sectionName][questionIndex]) {
-                    this.responses[sectionName][questionIndex] = {};
-                }
-                const selects = Array.from(this.shadowRoot.querySelectorAll(`select[id^="${sectionName}-q${questionIndex}"]`));
-                selects.forEach((select, optionIndex) => {
-                    this.responses[sectionName][questionIndex][optionIndex] = select.value;
+                const fragment = document.createDocumentFragment();
+                messages.forEach(message => {
+                    const line = document.createElement('p');
+                    line.textContent = message;
+                    fragment.appendChild(line);
                 });
+                this.formErrors.appendChild(fragment);
+                this.formErrors.classList.add('is-visible');
             }
 
             restoreResponses(sectionName, questionIndex) {
-                if (this.responses[sectionName] && this.responses[sectionName][questionIndex]) {
-                    const selects = Array.from(this.shadowRoot.querySelectorAll(`select[id^="${sectionName}-q${questionIndex}"]`));
-                    selects.forEach((select, optionIndex) => {
-                        select.value = this.responses[sectionName][questionIndex][optionIndex] || "";
+                const questionKey = this.getQuestionKey(sectionName, questionIndex);
+                const entry = this.state.responses.get(questionKey);
+                if (!entry) return;
+
+                const selects = Array.from(this.shadowRoot.querySelectorAll(`select[id^="${sectionName}-q${questionIndex}"]`));
+                selects.forEach((select, optionIndex) => {
+                    const storedValue = entry.values.get(optionIndex) || '';
+                    select.value = storedValue;
+                });
+                this.updateDropdowns(sectionName, questionIndex);
+
+                const storedError = this.getStoredError(sectionName, questionIndex);
+                if (storedError) {
+                    selects.forEach(select => {
+                        const selectContainer = select.closest('.md3-select');
+                        if (selectContainer) {
+                            selectContainer.classList.add('md3-select--error');
+                        }
+                        select.setAttribute('aria-invalid', 'true');
                     });
-                    this.updateDropdowns(sectionName, questionIndex);
+                    this.setQuestionError(sectionName, questionIndex, storedError);
                 }
             }
 
             navigateStep(direction) {
-                this.currentStep += direction;
+                const nextStep = this.currentStep + direction;
+                if (nextStep < 0 || nextStep >= this.questions.length) {
+                    return;
+                }
+                this.currentStep = nextStep;
                 this.renderCurrentStep();
             }
 
             updateButtons() {
-                this.prevButton.classList.toggle('hidden', this.currentStep === 0);
-                this.nextButton.classList.toggle('hidden', this.currentStep === this.questions.length - 1);
-                this.submitButton.classList.toggle('hidden', this.currentStep !== this.questions.length - 1);
+                const isFirstStep = this.currentStep === 0;
+                const isLastStep = this.currentStep === this.questions.length - 1;
+
+                this.prevButton.classList.toggle('hidden', isFirstStep);
+                this.prevButton.disabled = isFirstStep;
+                this.prevButton.setAttribute('aria-disabled', isFirstStep ? 'true' : 'false');
+
+                this.nextButton.classList.toggle('hidden', isLastStep);
+                this.submitButton.classList.toggle('hidden', !isLastStep);
             }
 
             showInstructions() {
                 const { sectionName } = this.questions[this.currentStep];
-                const sectionInfo = this.getSectionInfo(sectionName, jsonData);
-                
+                const sectionInfo = this.getSectionInfo(sectionName);
+
                 this.instructionsContent.innerHTML = this.getInstructionsTemplate(sectionName, sectionInfo);
                 this.instructionsDialog.showModal();
             }
 
             getInstructionsTemplate(sectionName, sectionInfo) {
+                const valuesList = sectionInfo.Values ? Object.entries(sectionInfo.Values) : [];
+                const spheresList = sectionInfo.Spheres ? Object.entries(sectionInfo.Spheres) : [];
                 return `
-                    <h2>${sectionName} Instructions</h2>
-                    <p>${sectionInfo.Instructions}</p>
+                    <h2 class="headline-small">${sectionName}</h2>
+                    <p class="body-medium">${sectionInfo.Instructions || ''}</p>
                     <h3>Values:</h3>
                     <ul>
-                        ${Object.entries(sectionInfo.Values).map(([value, text]) => `<li>${value}: ${text}</li>`).join('')}
+                        ${valuesList.map(([value, text]) => `<li>${value}: ${text}</li>`).join('')}
                     </ul>
                     <h3>Spheres:</h3>
                     <ul>
-                        ${Object.entries(sectionInfo.Spheres).map(([sphere, description]) => `<li>${sphere}: ${description}</li>`).join('')}
+                        ${spheresList.map(([sphere, description]) => `<li>${sphere}: ${description}</li>`).join('')}
                     </ul>
                 `;
             }
@@ -261,28 +419,57 @@ document.addEventListener('DOMContentLoaded', () => {
             validateSelections() {
                 let isValid = true;
                 const errorMessages = [];
+                let firstInvalidKey = null;
 
-                Object.entries(this.responses).forEach(([sectionName, sectionResponses]) => {
-                    Object.entries(sectionResponses).forEach(([questionIndex, questionResponses]) => {
-                        const selectedValues = Object.values(questionResponses).filter(value => value !== "");
-                        if (new Set(selectedValues).size !== selectedValues.length) {
-                            isValid = false;
-                            const questionText = this.questions.find(q => q.sectionName === sectionName && q.index.toString() === questionIndex).question.question;
-                            errorMessages.push(`Hay valores duplicados en la pregunta: "${questionText}"`);
+                this.state.responses.forEach(entry => {
+                    const questionKey = this.getQuestionKey(entry.sectionName, entry.questionIndex);
+                    const question = this.questionLookup.get(questionKey);
+                    if (!question) {
+                        return;
+                    }
+
+                    const values = Array.from(entry.values.values());
+                    const filledValues = values.filter(value => value !== '');
+                    const duplicates = this.getDuplicateValues(entry);
+
+                    if (filledValues.length < question.options.length) {
+                        isValid = false;
+                        errorMessages.push(`Completa todas las opciones en "${question.question}".`);
+                        if (!firstInvalidKey) {
+                            firstInvalidKey = { sectionName: entry.sectionName, questionIndex: entry.questionIndex };
                         }
-                    });
+                    }
+
+                    if (duplicates.length) {
+                        isValid = false;
+                        const duplicateMessage = `No puedes repetir los valores ${duplicates.join(', ')} en "${question.question}".`;
+                        errorMessages.push(duplicateMessage);
+                        this.setQuestionError(entry.sectionName, entry.questionIndex, duplicateMessage);
+                        if (!firstInvalidKey) {
+                            firstInvalidKey = { sectionName: entry.sectionName, questionIndex: entry.questionIndex };
+                        }
+                    }
                 });
 
-                return { isValid, errorMessages };
+                return { isValid, errorMessages, firstInvalidKey };
             }
 
             calculateResults() {
-                const { isValid, errorMessages } = this.validateSelections();
-                
+                const { isValid, errorMessages, firstInvalidKey } = this.validateSelections();
+
                 if (!isValid) {
-                    alert('Has elegido valores iguales dentro de una misma pregunta. Por favor, corrígelos antes de enviar:\n\n' + errorMessages.join('\n'));
+                    this.displayFormErrors(errorMessages);
+                    if (firstInvalidKey) {
+                        const targetStep = this.questions.findIndex(question => question.sectionName === firstInvalidKey.sectionName && question.index === firstInvalidKey.questionIndex);
+                        if (targetStep !== -1 && targetStep !== this.currentStep) {
+                            this.currentStep = targetStep;
+                            this.renderCurrentStep();
+                        }
+                    }
                     return;
                 }
+
+                this.displayFormErrors([]);
 
                 const results = this.initializeResults();
                 this.processResponses(results);
@@ -438,15 +625,15 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             processResponses(results) {
-                Object.entries(this.responses).forEach(([sectionName, sectionResponses]) => {
-                    Object.entries(sectionResponses).forEach(([questionIndex, questionResponses]) => {
-                        const question = this.questions.find(q => q.sectionName === sectionName && q.index.toString() === questionIndex).question;
-                        Object.entries(questionResponses).forEach(([optionIndex, value]) => {
-                            if (value) {
-                                const sphere = question.options[optionIndex].sphere;
-                                results[sphere][parseInt(value)]++;
-                            }
-                        });
+                this.state.responses.forEach(entry => {
+                    const questionKey = this.getQuestionKey(entry.sectionName, entry.questionIndex);
+                    const question = this.questionLookup.get(questionKey);
+                    if (!question) return;
+
+                    entry.values.forEach((value, optionIndex) => {
+                        if (!value) return;
+                        const sphere = question.options[optionIndex].sphere;
+                        results[sphere][parseInt(value, 10)]++;
                     });
                 });
             }
@@ -597,8 +784,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     .replace('{rol complementario}', duoRecommendation)}</li></ul>`;
 
                 resultHTML += `
-                    <button id="download-pdf">Download PDF</button>
-                    <button id="download-csv">Download CSV</button>
+                    <button id="download-pdf" class="md3-button md3-button--filled">Descargar PDF</button>
+                    <button id="download-csv" class="md3-button md3-button--filled-tonal">Descargar CSV</button>
                 `;
                 this.resultsContainer.innerHTML = resultHTML;
                 this.resultsContainer.classList.remove('hidden');
@@ -619,13 +806,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             generateCsvContent() {
                 let csvContent = 'Section,Question,Option,Response\n';
-                Object.entries(this.responses).forEach(([sectionName, sectionResponses]) => {
-                    Object.entries(sectionResponses).forEach(([questionIndex, questionResponses]) => {
-                        const question = this.questions.find(q => q.sectionName === sectionName && q.index.toString() === questionIndex).question;
-                        Object.entries(questionResponses).forEach(([optionIndex, response]) => {
-                            const option = question.options[optionIndex];
-                            csvContent += `"${sectionName}","${question.question}","${option.text}","${response}"\n`;
-                        });
+                this.state.responses.forEach(entry => {
+                    const questionKey = this.getQuestionKey(entry.sectionName, entry.questionIndex);
+                    const question = this.questionLookup.get(questionKey);
+                    if (!question) return;
+                    entry.values.forEach((response, optionIndex) => {
+                        const option = question.options[optionIndex];
+                        csvContent += `"${entry.sectionName}","${question.question}","${option.text}","${response}"\n`;
                     });
                 });
                 return csvContent;
@@ -788,14 +975,37 @@ document.addEventListener('DOMContentLoaded', () => {
             validateCurrentStep() {
                 const { sectionName, index } = this.questions[this.currentStep];
                 const selects = Array.from(this.shadowRoot.querySelectorAll(`select[id^="${sectionName}-q${index}"]`));
-                const isValid = selects.every(select => select.value !== "");
-                
+                const hasBlanks = selects.some(select => select.value === '');
+                const storedError = this.getStoredError(sectionName, index);
+                const guidanceMessage = !storedError && hasBlanks ? 'Completa todas las opciones para continuar.' : '';
+                const errorElement = this.shadowRoot.getElementById(`${sectionName}-q${index}-error`);
+                if (errorElement) {
+                    const messageToDisplay = storedError || guidanceMessage;
+                    errorElement.textContent = messageToDisplay;
+                    errorElement.classList.toggle('is-visible', Boolean(messageToDisplay));
+                }
+
                 selects.forEach(select => {
-                    select.style.border = select.value === "" ? "2px solid red" : "";
+                    const isEmpty = select.value === '';
+                    const selectContainer = select.closest('.md3-select');
+                    if (selectContainer) {
+                        selectContainer.classList.toggle('md3-select--incomplete', isEmpty);
+                        if (!storedError) {
+                            selectContainer.classList.remove('md3-select--error');
+                        }
+                    }
+                    if (isEmpty || storedError) {
+                        select.setAttribute('aria-invalid', 'true');
+                    } else if (!storedError) {
+                        select.removeAttribute('aria-invalid');
+                    }
                 });
 
+                const isValid = !hasBlanks && !storedError;
                 this.nextButton.disabled = !isValid;
+                this.nextButton.setAttribute('aria-disabled', this.nextButton.disabled ? 'true' : 'false');
                 this.submitButton.disabled = !isValid;
+                this.submitButton.setAttribute('aria-disabled', this.submitButton.disabled ? 'true' : 'false');
 
                 return isValid;
             }
