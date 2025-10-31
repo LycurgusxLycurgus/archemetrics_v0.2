@@ -1,0 +1,248 @@
+{
+  "Arquemetricas Negativas 1": {
+    "Discomfort and Archetypical Roles": {
+      "Instructions": "En cada respuesta selecciona un valor dependiendo a lo que te incomodaría más y lo que te incomodaría menos dentro de las cuatro esferas.",
+      "Values": {
+        "80": "\"No podría soportar esto\"",
+        "60": "\"Sería muy difícil de soportar\"",
+        "40": "\"Sería medianamente soportable\"",
+        "20": "\"Podría soportarlo\""
+      },
+      "Spheres": {
+        "Corpomaterial": "Acciones físicas y materiales con el cuerpo, e.g. ejercicio, deportes, ventas, emprendimiento, etc...",
+        "Intelectual": "Pensamientos, preguntas y juicios, e.g. curiosidad, investigar, etc...",
+        "Emocional": "Emociones, sentimientos y afirmaciones e.g. gustos, empatizar, etc...",
+        "Sexocreativa": "Deseos, impulsos y valores e.g. placer sexual, juegos sexuales, espontaneidad, arte."
+      }
+    },
+    "Questions": [
+      {
+        "question": "¿Qué no podrías soportar perder?",
+        "options": [
+          {
+            "text": "Capacidad para moverte",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "Capacidad para pensar",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "Capacidad para sentir alegría",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "Capacidad para sentir placer sexual",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      },
+      {
+        "question": "¿Qué dolor no podrías soportar?",
+        "options": [
+          {
+            "text": "Dolor y parálisis al ejercitarte",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "Dolor de cabeza al pensar",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "Sufrimiento emocional constante",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "Dolor y sangrado al sentir placer sexual",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      },
+      {
+        "question": "¿Qué te haría sentir peor?",
+        "options": [
+          {
+            "text": "Nunca poder tener riqueza y dinero",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "No poder aprender nada nuevo",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "No poder tener amigos",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "No poder ser espontáneo ni creativo",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      }
+    ]
+  },
+  "Arquemetricas Negativas 2": {
+    "Discomfort and Archetypical Roles": {
+      "Instructions": "En cada respuesta selecciona un valor dependiendo a lo que incomodaría más y lo que te incomodaría menos dentro de las cuatro esferas.",
+      "Values": {
+        "80": "\"No preferiría este dolor\"",
+        "60": "\"No me gustaría este dolor\"",
+        "40": "\"Preferiría un poco este dolor\"",
+        "20": "\"Preferiría este dolor\""
+      },
+      "Spheres": {
+        "Corpomaterial": "Acciones físicas y materiales con el cuerpo, e.g. ejercicio, deportes, ventas, emprendimiento, etc...",
+        "Intelectual": "Pensamientos, preguntas y juicios, e.g. curiosidad, investigar, etc...",
+        "Emocional": "Emociones, sentimientos y afirmaciones e.g. gustos, empatizar, etc...",
+        "Sexocreativa": "Deseos, impulsos y valores e.g. placer sexual, juegos sexuales, espontaneidad, arte."
+      }
+    },
+    "Questions": [
+      {
+        "question": "¿Qué dolor preferirías si no tuvieras opción?",
+        "options": [
+          {
+            "text": "Dolor al hacer deporte",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "Dolor cada vez que tengas preguntas sobre algo",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "Dolor al sentirte alegre o motivado",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "Dolor al tener placer sexual",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      },
+      {
+        "question": "¿Qué debilidad preferirías?",
+        "options": [
+          {
+            "text": "Hacer ejercicio y cansarte rápido",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "Ser muy lento aprendiendo",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "Estar triste o iracundo todo el tiempo",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "Desmayarte al sentir placer sexual",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      },
+      {
+        "question": "¿Qué situación preferirías?",
+        "options": [
+          {
+            "text": "Iniciar un negocio nuevo y conseguir 10 clientes en 24 horas",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "Investigar un tema y escribir 30 páginas sin ayuda de la tecnología",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "Estar dos semanas quieto en un mismo lugar, sólo puedes estar sentado y no puedes hacer nada más",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "Tener que actuar de improvisto en una obra que no conoces frente a 300 personas",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      }
+    ]
+  },
+  "Arquemetricas Positivas": {
+    "Comfort and Archetypical Roles": {
+      "Instructions": "En cada respuesta selecciona un valor dependiendo de qué esfera te genera más comodidad o menor comodidad.",
+      "Values": {
+        "80": "\"Me siento muy cómodo\"",
+        "60": "\"Me siento cómodo\"",
+        "40": "\"Me siento poco cómodo\"",
+        "20": "\"No me siento cómodo\""
+      },
+      "Spheres": {
+        "Corpomaterial": "Acciones físicas y materiales con el cuerpo, e.g. ejercicio, deportes, ventas, emprendimiento, etc...",
+        "Intelectual": "Pensamientos, preguntas y juicios, e.g. curiosidad, investigar, etc...",
+        "Emocional": "Emociones, sentimientos y afirmaciones e.g. gustos, empatizar, etc...",
+        "Sexocreativa": "Deseos, impulsos y valores e.g. placer sexual, juegos sexuales, espontaneidad, arte."
+      }
+    },
+    "Questions": [
+      {
+        "question": "¿Con que experiencia o fenómeno te sientes más identificado?",
+        "options": [
+          {
+            "text": "Acciones corporales y monetarias",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "Pensamientos",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "Emociones",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "Deseo sexual y creativo",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      },
+      {
+        "question": "¿Si fueras un general de guerra hace 1000 años que roles tendrías?",
+        "options": [
+          {
+            "text": "Peleador al frente de tu tropa peleando",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "Táctico detrás de tu tropa observando el campo de batalla",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "Médico en el centro de tu tropa curando y motivándolos",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "Asesino en el centro de tu tropa preparándolos para que se sacrifiquen en batalla",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      },
+      {
+        "question": "¿Qué esfera crees que eres más, con la cual te sientes más cómodo?",
+        "options": [
+          {
+            "text": "Esfera corpomaterial",
+            "sphere": "Corpomaterial"
+          },
+          {
+            "text": "Esfera intelectual",
+            "sphere": "Intelectual"
+          },
+          {
+            "text": "Esfera emocional",
+            "sphere": "Emocional"
+          },
+          {
+            "text": "Esfera sexocreativa",
+            "sphere": "Sexocreativa"
+          }
+        ]
+      }
+    ]
+  }
+}

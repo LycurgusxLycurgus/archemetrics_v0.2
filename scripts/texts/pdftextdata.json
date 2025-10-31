@@ -1,0 +1,15 @@
+{
+  "temperament_explanation": "Cada persona tendrá tres temperamentos, dos temperamentos individuales y uno mixto, que determinan qué tipo de experiencias externas o internas energizan o agotan a la persona. Tu temperamento mixto generalmente tiende a un tipo de temperamento aunque sea mixto, lo que significa que ambas experiencias te energizan, pero aquella hacia la que tienes una inclinación, te energiza más.",
+  "extrovertido_result": "Extrovertido: Energizado socialmente (estar con otros te energiza)",
+  "introvertido_result": "Introvertido: Energizado por la soledad (estar contigo mismo te energiza)",
+  "ambivertido_introvertido_result": "Ambivertido Introvertido: Energizado tanto socialmente como por la soledad, pero con una ligera preferencia por la soledad.",
+  "ambivertido_extrovertido_result": "Ambivertido Extrovertido: Energizado tanto socialmente como por la soledad, pero con una ligera preferencia por la socialización.",
+  "activo_result": "Activo: Energizado por la iniciativa (tomar la iniciativa te energiza)",
+  "pasivo_result": "Pasivo: Energizado por el apoyo (apoyar a quienes toman la iniciativa te energiza)",
+  "híbrido_pasivo_result": "Híbrido Pasivo: Energizado tanto por la iniciativa como por el apoyo, pero con una ligera preferencia por el apoyo.",
+  "híbrido_activo_result": "Híbrido Activo: Energizado tanto por la iniciativa como por el apoyo, pero con una ligera preferencia por la iniciativa.",
+  "instintivo_result": "Instintivo: Energizado por el caos (tener cierto caos e incertidumbre sobre las cosas te energiza)",
+  "metódico_result": "Metódico: Energizado por el orden (tener cierto orden y certeza sobre las cosas te energiza)",
+  "quimérico_instintivo_result": "Quimérico Instintivo: Energizado tanto por el caos como por el orden, pero con una ligera preferencia por el caos.",
+  "quimérico_metódico_result": "Quimérico Metódico: Energizado tanto por el caos como por el orden, pero con una ligera preferencia por el orden."
+}
